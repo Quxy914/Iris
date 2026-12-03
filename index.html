@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Iris 可视化工作流，从数据导入、预处理和训练到模型评估、SHAP、统计和图表。">
+  <title>Iris · 工作流画布</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#flow">跳到工作流画布</a>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span><strong>Iris</strong><small>机器学习工作台</small></span>
+    </div>
+    <div class="project">
+      <span class="project-label">工作流</span><span class="chevron" aria-hidden="true"></span>
+      <input id="workflow-name" class="project-name" maxlength="80" aria-label="工作流名称">
+    </div>
+    <div class="top-actions">
+      <span id="save-state" class="save-state">保存在本机</span>
+      <button id="new-workflow" class="button secondary" type="button"><span class="icon icon-plus" aria-hidden="true"></span>空白工作流</button>
+      <details class="workflow-menu">
+        <summary class="button secondary">更多</summary>
+        <div class="workflow-menu-items">
+          <button id="workflow-import" class="button secondary" type="button">导入工作流</button>
+          <button id="workflow-export" class="button secondary" type="button">导出工作流</button>
+        </div>
+      </details>
+      <input id="workflow-import-file" type="file" accept=".json,application/json" hidden>
+      <button id="run-workflow" class="button primary" type="button"><span class="icon icon-play" aria-hidden="true"></span><span>运行工作流</span></button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="library panel" aria-labelledby="library-title">
+      <div class="panel-header"><h1 id="library-title">组件面板</h1></div>
+      <div class="tabs library-tabs" aria-label="组件面板视图">
+        <button type="button" data-library="components" aria-pressed="true"><span class="icon icon-grid" aria-hidden="true"></span>组件库</button>
+        <button type="button" data-library="templates" aria-pressed="false"><span class="icon icon-layers" aria-hidden="true"></span>模板库</button>
+      </div>
+      <div class="library-search">
+        <label class="search"><span class="icon icon-search" aria-hidden="true"></span><input id="library-search" type="search" placeholder="搜索组件" aria-label="搜索组件"></label>
+      </div>
+      <div class="library-items" id="library-items"></div>
+      <div class="library-foot"><span class="icon icon-lock" aria-hidden="true"></span><span id="execution-status">数据在浏览器内处理</span></div>
+    </aside>
+    <section id="flow" class="flow" tabindex="-1" aria-labelledby="canvas-title">
+      <div class="canvas-header">
+        <div><h2 id="canvas-title">工作流画布</h2><span id="canvas-count" class="muted"></span></div>
+        <span id="run-status" class="state" role="status">未运行</span>
+      </div>
+      <div id="canvas-viewport" class="viewport" aria-label="工作流画布。拖动空白区域平移。">
+        <canvas id="edges" aria-hidden="true"></canvas>
+        <div id="world" class="world"></div>
+        <div id="canvas-empty" class="canvas-empty" hidden>
+          <span class="icon icon-flow" aria-hidden="true"></span>
+          <strong>开始搭建工作流</strong>
+          <p>从组件库添加一个节点，或载入模板。</p>
+        </div>
+        <div id="notice" class="notice" role="alert" hidden></div>
+        <div class="minimap" aria-hidden="true"><canvas id="minimap"></canvas></div>
+        <div class="zoom-controls" aria-label="画布缩放">
+          <button id="zoom-out" type="button" title="缩小" aria-label="缩小">−</button>
+          <span id="zoom-level">100%</span>
+          <button id="zoom-in" type="button" title="放大" aria-label="放大">+</button>
+          <button id="zoom-fit" type="button" title="适应画布" aria-label="适应画布"><span class="icon icon-fit" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="canvas-footer">
+        <div class="legend"><span><i class="key table-key"></i>数据</span><span><i class="key model-key"></i>模型</span><span><i class="key transform-key"></i>预处理规则</span></div>
+        <span id="canvas-hint" class="muted">拖动或依次点击输出、输入端口来连线</span>
+      </div>
+      <details class="run-log" id="run-log">
+        <summary><span class="icon icon-log" aria-hidden="true"></span><strong>运行记录</strong><span id="log-count" class="muted">暂无记录</span></summary>
+        <ol id="log-entries" class="log-entries"></ol>
+      </details>
+    </section>
+    <aside class="inspector panel" aria-labelledby="inspector-title">
+      <div class="panel-header"><h2 id="inspector-title">节点详情</h2></div>
+      <div id="inspector-heading" class="inspector-heading"></div>
+      <div class="tabs inspector-tabs" id="inspector-tabs" aria-label="节点详情视图">
+        <button type="button" data-inspector="params" aria-pressed="true">参数</button>
+        <button type="button" data-inspector="method" aria-pressed="false">方法介绍</button>
+        <button type="button" data-inspector="code" aria-pressed="false">代码示例</button>
+        <button type="button" data-inspector="result" aria-pressed="false">运行结果</button>
+      </div>
+      <div id="inspector-body" class="inspector-body"></div>
+    </aside>
+  </main>
+  <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-dialog-title">
+    <div class="result-dialog-header">
+      <h2 id="result-dialog-title">运行结果</h2>
+      <button id="result-dialog-close" class="icon-button" type="button" aria-label="关闭结果">×</button>
+    </div>
+    <div id="result-dialog-body" class="result-dialog-body"></div>
+  </dialog>
+  <noscript><p class="noscript">请启用 JavaScript，以在浏览器内编辑和运行工作流。</p></noscript>
+</body>
+</html>
